@@ -420,59 +420,59 @@ if st.session_state.admin_login:
 
     # ---- Evaluasi feedback ----
     
-with tab_feedback:
-    st.subheader("Hasil Penilaian Pengguna")
+    with tab_feedback:
+        st.subheader("Hasil Penilaian Pengguna")
 
-    try:
-        data_feedback = (
-            supabase.table("feedback_sms")
-            .select("*")
-            .order("tanggal", desc=True)
-            .execute()
-        )
-
-        feedback = pd.DataFrame(data_feedback.data)
-
-        if feedback.empty:
-            st.info("Belum ada feedback yang tersimpan.")
-        else:
-            total = len(feedback)
-
-            benar = int(
-                feedback["benar"].astype(str).str.lower().isin(["true", "1"]).sum()
+        try:
+            data_feedback = (
+                supabase.table("feedback_sms")
+                .select("*")
+                .order("tanggal", desc=True)
+                .execute()
             )
 
-            persen_benar = benar / total * 100
+            feedback = pd.DataFrame(data_feedback.data)
 
-            a, b, c = st.columns(3)
-            a.metric("Total Feedback", total)
-            b.metric("Prediksi Benar", benar)
-            c.metric("Prediksi Salah", total - benar)
+            if feedback.empty:
+                st.info("Belum ada feedback yang tersimpan.")
+            else:
+                total = len(feedback)
 
-            st.metric(
-                "Kesesuaian Prediksi dengan Feedback",
-                f"{persen_benar:.2f}%"
-            )
+                benar = int(
+                    feedback["benar"].astype(str).str.lower().isin(["true", "1"]).sum()
+                )
 
-            st.progress(persen_benar / 100)
+                persen_benar = benar / total * 100
 
-            st.caption(
-                "Persentase dihitung berdasarkan penilaian yang diberikan pengguna."
-            )
+                a, b, c = st.columns(3)
+                a.metric("Total Feedback", total)
+                b.metric("Prediksi Benar", benar)
+                c.metric("Prediksi Salah", total - benar)
 
-            st.divider()
-            st.markdown("### Data Feedback")
+                st.metric(
+                    "Kesesuaian Prediksi dengan Feedback",
+                    f"{persen_benar:.2f}%"
+                )
 
-            st.dataframe(feedback, width="stretch", hide_index=True)
+                st.progress(persen_benar / 100)
 
-            tombol_unduh(
-                feedback,
-                "⬇️ Download Data Feedback CSV",
-                "data_feedback_sms.csv"
-            )
+                st.caption(
+                    "Persentase dihitung berdasarkan penilaian yang diberikan pengguna."
+                )
 
-    except Exception as e:
-        st.error(f"Gagal mengambil feedback dari Supabase: {e}")
+                st.divider()
+                st.markdown("### Data Feedback")
+
+                st.dataframe(feedback, width="stretch", hide_index=True)
+
+                tombol_unduh(
+                    feedback,
+                    "⬇️ Download Data Feedback CSV",
+                    "data_feedback_sms.csv"
+                )
+
+        except Exception as e:
+            st.error(f"Gagal mengambil feedback dari Supabase: {e}")
 
     # ---- Riwayat pengujian ----
     with tab_riwayat:
