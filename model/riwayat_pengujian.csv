@@ -1,0 +1,5 @@
+tanggal,pesan,hasil_deteksi,probabilitas_normal,probabilitas_spam
+2026-11-27 17:01:54,Kurang lebih untuk sharing kita 30-60 menit kak,NORMAL,59.79,40.21
+2026-11-27 17:13:26,"Okkay kak,,,kalau semisal di weekday KK bisanya dihari apa untuk bisa datang?
+",NORMAL,72.86,27.14
+2026-11-27 17:28:15,Selamat! Anda memenangkan hadiah undian sebesar 50 juta rupiah. Segera hubungi nomor ini!,SPAM,6.54,93.46
