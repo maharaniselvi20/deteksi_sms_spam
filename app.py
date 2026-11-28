@@ -97,19 +97,92 @@ div[data-testid="stMetric"] { padding: 10px; }
     padding: 20px 12px;
     margin: 12px 0;
 }
-.result-normal { background: #f0fdf4; border: 1px solid #bbf7d0; }
-.result-spam { background: #fef2f2; border: 1px solid #fecaca; }
+.result-normal {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+}
+
+.result-penipuan {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+}
+
+.result-spam {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+}
+
 .result-icon { font-size: 34px; }
 .result-box h2 { font-size: 27px; margin: 5px 0; }
+
 .result-normal h2 { color: #15803d; }
+.result-penipuan h2 { color: #ea580c; }
 .result-spam h2 { color: #dc2626; }
 .result-box p { color: #475569; font-size: 13px; }
+
+/* Ukuran dan posisi teks probabilitas */
+div[data-testid="stMetric"] {
+    text-align: center !important;
+}
+
+div[data-testid="stMetric"] label {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+}
+
+div[data-testid="stMetricLabel"] {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+}
+
+div[data-testid="stMetricValue"] {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+}
+
+div[data-testid="stMetricValue"] > div {
+    width: 100% !important;
+    text-align: center !important;
+    font-size: 17px !important;
+}
 
 .info-text {
     color: #64748b;
     font-size: 11px;
     text-align: center;
     margin-top: 15px;
+}
+
+/* Paksa seluruh isi metric berada di tengah */
+div[data-testid="stMetric"] [data-testid="stMetricContent"] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+}
+
+div[data-testid="stMetric"] [data-testid="stMetricLabel"] {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    text-align: center !important;
+}
+
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    text-align: center !important;
+    font-size: 17px !important;
+}
+
+div[data-testid="stMetric"] [data-testid="stMetricValue"] > div {
+    text-align: center !important;
 }
 """
 
@@ -144,7 +217,6 @@ def load_evaluasi():
 
 
 model = load_model()
-
 st.session_state.setdefault("hasil_terakhir", None)
 st.session_state.setdefault("admin_login", False)
 st.session_state.setdefault("tampilkan_login", False)
@@ -185,15 +257,30 @@ def tombol_unduh(df: pd.DataFrame, label: str, nama_file: str) -> None:
     )
 
 
+
 def klasifikasi(pesan: str) -> dict:
-    probabilitas = dict(zip(model.classes_, model.predict_proba([pesan])[0]))
+    probabilitas = dict(
+        zip(model.classes_, model.predict_proba([pesan])[0])
+    )
+
+    skor_normal = float(probabilitas.get(0, 0.0))
+    skor_penipuan = float(probabilitas.get(1, 0.0))
+    skor_spam = float(probabilitas.get(2, 0.0))
+
     kelas = max(probabilitas, key=probabilitas.get)
+
+    nama_kelas = {
+        0: "NORMAL",
+        1: "PENIPUAN",
+        2: "SPAM"
+    }
 
     return {
         "pesan": pesan,
-        "hasil": "NORMAL" if kelas == 0 else "SPAM",
-        "skor_normal": float(probabilitas.get(0, 0.0)),
-        "skor_spam": float(sum(p for c, p in probabilitas.items() if c in (1, 2))),
+        "hasil": nama_kelas[kelas],
+        "skor_normal": skor_normal,
+        "skor_penipuan": skor_penipuan,
+        "skor_spam": skor_spam,
     }
 
 
@@ -203,6 +290,7 @@ def simpan_riwayat(data: dict) -> None:
             "pesan": data["pesan"],
             "hasil_deteksi": data["hasil"],
             "probabilitas_normal": round(data["skor_normal"] * 100, 2),
+            "probabilitas_penipuan": round(data["skor_penipuan"] * 100, 2),
             "probabilitas_spam": round(data["skor_spam"] * 100, 2),
         }).execute()
 
@@ -307,12 +395,23 @@ if not st.session_state.admin_login:
 
                         if data:
                             if data["hasil"] == "NORMAL":
-                                css, ikon, skor = "result-normal", "✓", data["skor_normal"]
+                                css = "result-normal"
+                                ikon = "✓"
+                                skor = data["skor_normal"]
                                 deskripsi = "Pesan terdeteksi sebagai pesan normal."
-                            else:
-                                css, ikon, skor = "result-spam", "⚠", data["skor_spam"]
-                                deskripsi = "Pesan terindikasi sebagai spam atau promosi."
 
+                            elif data["hasil"] == "PENIPUAN":
+                                css = "result-penipuan"
+                                ikon = "⚠"
+                                skor = data["skor_penipuan"]
+                                deskripsi = "Pesan terindikasi sebagai penipuan."
+
+                            else:
+                                css = "result-spam"
+                                ikon = "⚠"
+                                skor = data["skor_spam"]
+                                deskripsi = "Pesan terindikasi sebagai spam atau promosi."
+                           
                             st.markdown(f"""
                             <div class="result-box {css}">
                                 <div class="result-icon">{ikon}</div>
@@ -322,9 +421,12 @@ if not st.session_state.admin_login:
                             """, unsafe_allow_html=True)
 
                             st.markdown("**Probabilitas kategori**")
-                            c1, c2 = st.columns(2)
-                            c1.metric("NORMAL", f"{data['skor_normal'] * 100:.1f}%")
-                            c2.metric("SPAM", f"{data['skor_spam'] * 100:.1f}%")
+
+                            c1, c2, c3 = st.columns(3)
+
+                            c1.metric("NORMAL", f"{data['skor_normal'] * 100:.2f}%")
+                            c2.metric("PENIPUAN", f"{data['skor_penipuan'] * 100:.2f}%")
+                            c3.metric("SPAM", f"{data['skor_spam'] * 100:.2f}%")
 
                             st.progress(min(max(skor, 0.0), 1.0))
                             st.caption(f"Probabilitas kategori: {skor * 100:.2f}%")
@@ -357,7 +459,10 @@ if not st.session_state.admin_login:
                             st.caption("Pilih kategori SMS yang sebenarnya.")
 
                             with st.form("form_feedback"):
-                                label_asli = st.selectbox("Kategori sebenarnya", ["NORMAL", "SPAM"])
+                                label_asli = st.selectbox(
+                                    "Kategori sebenarnya",
+                                    ["NORMAL", "PENIPUAN", "SPAM"]
+                                )
                                 kirim_feedback = st.form_submit_button("KIRIM FEEDBACK", width="stretch")
 
                                 if kirim_feedback:
