@@ -36,6 +36,10 @@ NAMA_LABEL = {
 
 data = pd.read_csv(DATASET_PATH)
 
+print("Jumlah data saat dibaca:", len(data))
+print("Teks kosong:", data["teks"].isna().sum())
+print("Label kosong:", data["label"].isna().sum())
+
 data["teks"] = data["teks"].astype(str).str.strip()
 data["label"] = pd.to_numeric(data["label"], errors="coerce")
 
@@ -87,6 +91,31 @@ model.fit(X_train, y_train)
 # ==========================================
 
 prediksi = model.predict(X_test)
+
+# ==========================================
+# MENYIMPAN DATA MENTAH HASIL PENGUJIAN
+# ==========================================
+
+hasil_pengujian = pd.DataFrame({
+    "pesan_sms": X_test,
+    "label_aktual": y_test.map(NAMA_LABEL),
+    "hasil_prediksi": pd.Series(
+        prediksi, index=X_test.index
+    ).map(NAMA_LABEL)
+})
+
+hasil_pengujian["status"] = (
+    hasil_pengujian["label_aktual"]
+    == hasil_pengujian["hasil_prediksi"]
+).map({True: "BENAR", False: "SALAH"})
+
+hasil_pengujian.to_csv(
+    MODEL_DIR / "hasil_pengujian_229_sms.csv",
+    index=False,
+    encoding="utf-8-sig"
+)
+
+print("Data mentah pengujian berhasil disimpan!")
 
 akurasi = accuracy_score(y_test, prediksi)
 
