@@ -509,7 +509,13 @@ if st.session_state.admin_login:
         report = evaluasi["classification_report"]
         tabel = []
         for label in evaluasi["labels"]:
-            nilai = report[str(label)]
+            nama_label = {
+                    0: "NORMAL",
+                    1: "PENIPUAN",
+                    2: "SPAM"
+                }
+
+            nilai = report[nama_label[int(label)]]
             tabel.append({
                 "Kelas": str(label),
                 "Precision": round(nilai["precision"], 3),
